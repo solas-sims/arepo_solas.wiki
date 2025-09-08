@@ -30,11 +30,18 @@ Currently we have two extra models of star formation implemented:
 
 Please contact Nick for this section.
 
+1. Thermal and Kinetic feedback from supernovae. Along with Mass and Metal injection.
+2. Winds as well.
+
 # What needs to be implemented
 
 Balu:
 
 1. Non-equilibrium cooling with Grackle.
 2. Add an overdensity condition for the Jeans based SF models. To avoid spurious star formation in low density regions.
+
+Nick:
+
+1. Replace CeLIB with our own tabulated values. This should enable continuous energy injection.
 
 # [Test Cases](https://github.com/solas-sims/arepo_solas/wiki/Test-Cases)
