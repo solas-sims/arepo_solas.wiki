@@ -1,10 +1,11 @@
-### Star Formation
+## Star Formation
 
+### AGORA_SF model
+There is a threshold on the number density of hydrogen atoms that determines when star formation can proceed. The default value is,
 ```
-StarFormationEfficiency			0.1
+StarFormationNumberDensityThreshold	10
 ```
-
-In the `AGORA_SF` model there is a threshold on the number density of hydrogen atoms that determines when star formation can proceed. In `sfr_AGORA.c`, this is used as follow;
+In `sfr_AGORA.c`, this is used as follows;
 
 ```
   sf_dens_threshold=All.StarFormationNumberDensityThreshold*PROTONMASS/All.UnitDensity_in_cgs;
@@ -18,10 +19,18 @@ In the `AGORA_SF` model there is a threshold on the number density of hydrogen a
      flag = 0;
 
 ```
-The default value is,
+The efficiency of star formation is set by,
 ```
-StarFormationNumberDensityThreshold	10
+StarFormationEfficiency			0.1
 ```
+This is a dimensionless parameter and is used as follows to fix the star formation rate in `sfr_AGORA.c`;
+```
+    //  Compute the freefall time
+    t_freefall=sqrt(3.*M_PI/32/All.G/SphP[i].Density); // freefall time in code units
+
+    SphP[i].Sfr=All.StarFormationEfficiency*P[i].Mass/t_freefall * (All.UnitMass_in_g / SOLAR_MASS) / (All.UnitTime_in_s / SEC_PER_YEAR);
+```
+
 
 ### Feedback
 ```
