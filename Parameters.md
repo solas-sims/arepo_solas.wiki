@@ -76,6 +76,7 @@ This is a dimensionless parameter and fixes the star formation rate. These are i
 ```
 
 ### Feedback
+Both stars and black holes require the local density to be estimated. `DesNgb` and `DesDev` define the number of neighbours and the range of deviation in that number allowed. 
 ```
 DesNgb					32
 DesDev					8
