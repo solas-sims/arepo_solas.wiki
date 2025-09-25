@@ -8,6 +8,15 @@ In the `AGORA_SF` model there is a threshold on the number density of hydrogen a
 
 ```
   sf_dens_threshold=All.StarFormationNumberDensityThreshold*PROTONMASS/All.UnitDensity_in_cgs;
+
+  ...
+
+  flag = 1; /* default is normal cooling */
+
+  /* enable star formation if gas is above SF density threshold */
+  if(dens * All.cf_a3inv >= sf_dens_threshold)
+     flag = 0;
+
 ```
 The default value is,
 ```
