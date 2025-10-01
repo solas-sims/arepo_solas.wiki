@@ -37,11 +37,32 @@ Please contact Nick for this section.
 
 Balu:
 
-1. Non-equilibrium cooling with Grackle.
+1. Non-equilibrium cooling with Grackle. Also enable tracking of molecular Hydrogen (H_{2}).
+
 2. Add an overdensity condition for the Jeans based SF models. To avoid spurious star formation in low density regions.
 
 Nick:
 
 1. Replace CeLIB with our own tabulated values. This should enable continuous energy injection.
 
-# [Test Cases](https://github.com/solas-sims/arepo_solas/wiki/Test-Cases)
+2. Photo-ionisation and photo-elctric heating (eg. Smith+21). Both of these can be passed as a heating term to Grackle. Balu to liase on this.
+
+3. Port BH feedback to cosmo runs; Do we need to rethink the BH feedback strategy for cosmo runs?
+
+Chris:
+
+1. Do we need to do refinement for BH jets? How can this be done?
+
+2. On the fly FOF for BH seeding. Balu is also interested in interacting with on the fly FOFs to have a switch that can enable PopIII/PopII transition based on metallicity.
+
+Nicole:
+
+1. BH accertion: Bondi, infall accretion, torque-driven, sink+accretion radius.
+
+### Collaboration meet on 31/09/2025
+
+A whiteboard summary of above:
+![solas physics](./images/solas_physics.jpg)
+
+A rough science goal:
+![science goals](./images/solas_plans.jpg)
