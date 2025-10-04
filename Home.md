@@ -6,6 +6,6 @@ Please get in touch if you have any questions or suggestions.
 
 On the right you can select the different pages of the wiki. These are:
 
-1. [Code](./Code.md): That gives an overview of the Solas additions with some a running list of todos.
-2. [Parameters](./Parameters.md): Slightly more technical aspects of how to set the parameters for various Solas configurations.
-3. [Tests](./Tests.md): Info about some ICs.
+1. [Code](./Code): That gives an overview of the Solas additions with some a running list of todos.
+2. [Parameters](./Parameters): Slightly more technical aspects of how to set the parameters for various Solas configurations.
+3. [Tests](./Tests): Info about some ICs.
