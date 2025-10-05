@@ -8,7 +8,7 @@
 #USE_CELIB              # Use the CELib libraries
 
 #--------------------------------------- Star Formation parameters
-#AREPO_SF               # Default SF scheme in Arepo
+#EEOS_SF                # Default SF scheme in Arepo - effective equation of state scheme from Springel & Hernquist (2003)
 #AGORA_SF               # Agora based SF
 #JEANS_SF               # Jeans length based SF
 #JEANS_MASS_BASED       # Jeans mass based SF
