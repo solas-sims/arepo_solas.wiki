@@ -1,3 +1,45 @@
+# Build Parameters
+
+```
+#STARS
+#STAR_BY_STAR
+#WINDS
+#SUPERNOVAE
+#USE_CELIB              # Use the CELib libraries
+
+#--------------------------------------- Star Formation parameters
+#AREPO_SF               # Default SF scheme in Arepo
+#AGORA_SF               # Agora based SF
+#JEANS_SF               # Jeans length based SF
+#JEANS_MASS_BASED       # Jeans mass based SF
+
+#--------------------------------------- Black Hole parameters
+#BLACKHOLES
+#BURST_MODE
+#BONDI_ACCRETION
+#INFALL_ACCRETION
+#OUTPUT_TIMEBIN_BH
+
+#REFINEMENT_AROUND_BH
+#MIN_REFINEMENT_BH_MASS
+#REFINEMENT_AROUND_BH_FIXED
+#REFINEMENT_AROUND_BH_HYBRID
+#BH_JET_FEEDBACK
+#BH_JET_REFINEMENT
+#OUTPUT_REFBHCOUNTER
+
+#OUTPUT_TIMEBIN_STAR
+#OUTPUTTIMESTEP_BH
+
+#--------------------------------------- Cooling parameters
+#USE_GRACKLE
+#GRACKLE_CHEMISTRY=0 # Curretly only grackle mode=0 (lookup tables) with no chemistry network is supported
+
+#--------------------------------------- Metal parameters
+#METALS # Advect all metals, ie metal mass fraction, as a PASSIVE_SCALARS.
+
+#WENDLAND_C2_KERNEL
+```
 ## Star Formation
 
 ### AGORA_SF model
