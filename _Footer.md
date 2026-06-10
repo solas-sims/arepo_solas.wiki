@@ -1,1 +1,0 @@
-The stellar feedback tables can be found [here](https://www.dropbox.com/scl/fi/n094prhpmzcoi5rzjdebx/star_feedback_tables.hdf5?rlkey=jadbdbmv8fl5hye9ma7nip6z1&st=859xgg9t&dl=0)
