@@ -9,3 +9,5 @@ On the right you can select the different pages of the wiki. These are:
 1. [Code](./Code): That gives an overview of the Solas additions with some a running list of todos.
 2. [Parameters](./Parameters): Slightly more technical aspects of how to set the parameters for various Solas configurations.
 3. [Tests](./Tests): Info about some ICs.
+
+The stellar feedback tables can be found [here](https://www.dropbox.com/scl/fi/n094prhpmzcoi5rzjdebx/star_feedback_tables.hdf5?rlkey=jadbdbmv8fl5hye9ma7nip6z1&st=859xgg9t&dl=0)
