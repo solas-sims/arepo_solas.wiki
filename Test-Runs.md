@@ -8,12 +8,12 @@ Download the ICs (with background grid): [low](https://www.dropbox.com/scl/fi/o2
 
 Recommended values for the low-resolution Arepo run.
 
-"""
+```
 GridSize = 32
 MeanVolume = 244.141
 ReferenceGasPartMass = 8.59322e-05
 BoxSize = 200
-"""
+```
 
 These are obtained from [here](https://www.dropbox.com/scl/fo/70s6ce0zhiu0ig61cyyd4/ANxOuHlr7yMM-AjjLsBSwQs?rlkey=j45u9nchnml1azlg9oxbv3yvm&e=1). 
 
