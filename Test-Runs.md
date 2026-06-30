@@ -23,11 +23,21 @@ MeanVolume = 255.767
 ReferenceGasPartMass = 8.59322e-06
 BoxSize = 203.126
 ```
-![medium resolution projections of disc](https://www.dropbox.com/scl/fi/2ckg8ecxs4oqkwfhmecwx/disc_grid_agora_galaxy_med_arepo.png?rlkey=yh9p200knspy8yuc8j6rbjrlg&dl=0)
-
-![alt](https://www.dropbox.com/scl/fi/4c2fin446s3kh2iqxtihk/disc_grid_agora_galaxy_hi_arepo.png?rlkey=h3n16558ot5v3330tpi4afn4r&dl=0)
-These are obtained from [here](https://www.dropbox.com/scl/fo/70s6ce0zhiu0ig61cyyd4/ANxOuHlr7yMM-AjjLsBSwQs?rlkey=j45u9nchnml1azlg9oxbv3yvm&e=1). 
 
 The Config file used to generate the Arepo executable is [here](https://www.dropbox.com/scl/fi/f9kjtwfwmqkwy7gfuceas/AGORAConfig.sh?rlkey=dg6eukeli97y674bvb9z96vs1&dl=0).
 
 The parameter file used to run Arepo is [here](https://www.dropbox.com/scl/fi/8pkmnxfbd85qk5jmvsm08/agora_param.txt?rlkey=7bvdjclw8voh70qx7inm3g07y&dl=0).
+
+Python script to analyse outputs: [agora_disc_diagnostics.py](https://www.dropbox.com/scl/fi/2vi1duuf3j1e5fjbwi71v/agora_disc_diagnostics.py?rlkey=55q4try0c34j6qqlnkdf7hp5r&dl=0)
+
+```
+    # single snapshot
+    python agora_disc_diagnostics.py --snapshot snap_200.hdf5
+
+    # multiple snapshots, overlaid profiles + per-snapshot grid images
+    python agora_disc_diagnostics.py \
+        --snapshot snap_100.hdf5 snap_150.hdf5 snap_200.hdf5 \
+        --output disc_profiles.png \
+        --grid-output "disc_grid_{name}.png" \
+        --mask-radius 50 \
+```
