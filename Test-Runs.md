@@ -7,12 +7,14 @@ Download the ICs (without background grid): [low](https://www.dropbox.com/scl/fi
 Download the ICs (with background grid): [low](https://www.dropbox.com/scl/fi/o2hf4vavi95phk9voak02/agora_galaxy_low_arepo-with-grid.hdf5?rlkey=7bbb23drtdr7n6b1sw7330paw&dl=0), medium, high
 
 Recommended values for the low-resolution Arepo run.
+
 '''
 GridSize = 32
 MeanVolume = 244.141
 ReferenceGasPartMass = 8.59322e-05
 BoxSize = 200
 '''
+
 These are obtained from [here](https://www.dropbox.com/scl/fo/70s6ce0zhiu0ig61cyyd4/ANxOuHlr7yMM-AjjLsBSwQs?rlkey=j45u9nchnml1azlg9oxbv3yvm&e=1). 
 
 The Config file used to generate the Arepo executable is [here](https://www.dropbox.com/scl/fi/f9kjtwfwmqkwy7gfuceas/AGORAConfig.sh?rlkey=dg6eukeli97y674bvb9z96vs1&dl=0).
