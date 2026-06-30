@@ -23,6 +23,7 @@ MeanVolume = 255.767
 ReferenceGasPartMass = 8.59322e-06
 BoxSize = 203.126
 ```
+![medium resolution projections of disc](https://www.dropbox.com/scl/fi/2ckg8ecxs4oqkwfhmecwx/disc_grid_agora_galaxy_med_arepo.png?rlkey=yh9p200knspy8yuc8j6rbjrlg&dl=0)
 
 These are obtained from [here](https://www.dropbox.com/scl/fo/70s6ce0zhiu0ig61cyyd4/ANxOuHlr7yMM-AjjLsBSwQs?rlkey=j45u9nchnml1azlg9oxbv3yvm&e=1). 
 
