@@ -1,6 +1,9 @@
 Welcome to the arepo_solas wiki!
 
-Here you can find information about the project, its features, and how to get started. This [Onboarding Reference](./Onboarding_Reference) explains what we have been done to the public version of Arepo over the last few years. 
+Here you can find information about the project, its features, and how to get started. 
+
+1. This [Development Guide Onboarding Reference](./Onboarding_Reference) explains what we have been done to the public version of Arepo over the last few years. 
+2. This [Technical Guide](./Technical_Guide) gives more details about key sections of the code.
 
 Please get in touch if you have any questions or suggestions.
 
