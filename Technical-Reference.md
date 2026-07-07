@@ -1,4 +1,3 @@
-**Companion to:** `Onboarding_Guide.md`
 **Scope:** File-by-file, function-level detail on the two new physics modules, plus the supporting star-formation and infrastructure changes referenced there.
 **Based on:** direct inspection of source (headers, function signatures, and key algorithm bodies) on `Star_feedback_radiation` as of July 2026.
 
