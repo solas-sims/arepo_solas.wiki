@@ -1,6 +1,9 @@
-**Repository:** [[solas-sims/arepo_solas](https://github.com/solas-sims/arepo_solas)](https://github.com/solas-sims/arepo_solas)
+**Repository:** [solas-sims/arepo_solas](https://github.com/solas-sims/arepo_solas)(https://github.com/solas-sims/arepo_solas)
+
 **Branch documented:** `Star_feedback_radiation`
+
 **Document generated:** July 2026, covering development from November 2024 – July 2026
+
 **Base code:** [[AREPO public release](https://gitlab.mpcdf.mpg.de/vrs/arepo/)](https://gitlab.mpcdf.mpg.de/vrs/arepo/) (Springel 2010; Pakmor et al. 2011, 2013, 2016; Weinberger et al. 2019), mirrored in this repo's `public` branch.
 
 This document is meant as a starting point for new students, postdocs, and collaborators joining the group. It explains **what has been built on top of public AREPO**, **why**, and **where to find it in the code**, so you don't have to reconstruct 984 commits of history from scratch. It is not a substitute for reading the code — it's a map.
