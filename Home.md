@@ -2,9 +2,9 @@ Welcome to the arepo_solas wiki!
 
 Here you can find information about the project, its features, and how to get started. 
 
-1. This [Development Guide Onboarding Reference](./Onboarding_Reference) explains what we have been done to the public version of Arepo over the last few years. 
-2. This [Technical Guide](./Technical_Guide) gives more details about key sections of the code where most development has taken place, in `src/stars` and `src/blackholes`.
-3. This [Integration Guide](./Integration_Guide) gives more details about how developments hook into the main `Arepo` codebase.
+1. This [Development Guide Onboarding Reference](./Development-Guide-and-Onboarding-Reference) explains what we have been done to the public version of Arepo over the last few years. 
+2. This [Technical Guide](./Technical-Guide) gives more details about key sections of the code where most development has taken place, in `src/stars` and `src/blackholes`.
+3. This [Integration Guide](./Integration-Guide) gives more details about how developments hook into the main `Arepo` codebase.
 
 Please get in touch if you have any questions or suggestions.
 
