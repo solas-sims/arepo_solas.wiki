@@ -1,4 +1,4 @@
-**Scope:** The code *outside* `src/stars/` and `src/blackholes/` that those two modules depend on, call into, or are called from. Written for someone who has already read the technical reference and wants to know where to look next when something doesn't behave as expected.
+**Scope:** The code *outside* `src\/stars\/` and `src\/blackholes\/` that those two modules depend on, call into, or are called from. Written for someone who has already read the technical reference and wants to know where to look next when something doesn't behave as expected.
 
 Neither module is self-contained. They're extensions bolted onto specific, mostly pre-existing hook points in AREPO. This document is a map of those hook points, ordered roughly by how central each one is to daily development work.
 
