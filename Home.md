@@ -15,3 +15,5 @@ On the right you can select the different pages of the wiki. These are:
 3. [Test-Runs](./Test-Runs): Info about some ICs - (1) AGORA disc galaxy at 3 resolutions.
 
 The star feedback tables can be found [here](https://www.dropbox.com/scl/fi/n094prhpmzcoi5rzjdebx/star_feedback_tables.hdf5?rlkey=jadbdbmv8fl5hye9ma7nip6z1&st=859xgg9t&dl=0)
+
+Here are development notes for an SIDM branch of Arepo-Solas - [SIDM](./SIDM).
