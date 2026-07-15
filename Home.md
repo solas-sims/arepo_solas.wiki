@@ -16,6 +16,6 @@ On the right you can select the different pages of the wiki. These are:
 
 The star feedback tables can be found [here](https://www.dropbox.com/scl/fi/n094prhpmzcoi5rzjdebx/star_feedback_tables.hdf5?rlkey=jadbdbmv8fl5hye9ma7nip6z1&st=859xgg9t&dl=0)
 
-## Self Interacting Dark Matter module (sidm_module branch)
-[Development notes](https://github.com/solas-sims/arepo_solas/blob/sidm_module/SIDM.md).
-[Implementation notes](https://github.com/solas-sims/arepo_solas/blob/sidm_module/IMPLEMENTATION.md).
+## Self Interacting Dark Matter module (`sidm_module` branch)
+1. [Development notes](https://github.com/solas-sims/arepo_solas/blob/sidm_module/SIDM.md): what has been implemented, what needs to be done.
+2. [Implementation notes](https://github.com/solas-sims/arepo_solas/blob/sidm_module/IMPLEMENTATION.md): precisely what has been implemented, how, and where.
