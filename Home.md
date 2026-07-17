@@ -19,3 +19,7 @@ The star feedback tables can be found [here](https://www.dropbox.com/scl/fi/n094
 ## Self Interacting Dark Matter module (`sidm_module` branch)
 1. [Development notes](https://github.com/solas-sims/arepo_solas/blob/sidm_module/SIDM.md): what has been implemented, what needs to be done.
 2. [Implementation notes](https://github.com/solas-sims/arepo_solas/blob/sidm_module/IMPLEMENTATION.md): precisely what has been implemented, how, and where.
+
+## Fuzzy Dark Matter module (`fdm_module` branch)
+1. [Development notes](https://github.com/solas-sims/arepo_solas/blob/fdm_module/FDM.md): what has been implemented, what needs to be done.
+2. [Implementation notes](https://github.com/solas-sims/arepo_solas/blob/fdm_module/FDM_IMPLEMENTATION.md): precisely what has been implemented, how, and where.
