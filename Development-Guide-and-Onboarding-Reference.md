@@ -1,6 +1,6 @@
 **Branch documented:** `Star_feedback_radiation`
 
-**Document generated:** July 2026, covering development from November 2024 – July 2026
+**Document generated:** July 2026, covering development from November 2024 – July 2026. **Last updated:** 24 July 2026, against commit `f692626` ("A few updates on timestepping").
 
 This document is meant as a starting point for new students, postdocs, and collaborators joining the group. It explains **what has been built on top of public AREPO**, **why**, and **where to find it in the code**, so you don't have to reconstruct 984 commits of history from scratch. It is not a substitute for reading the code — it's a map.
 
@@ -52,15 +52,20 @@ A significant rewrite (`src/star_formation/individual_star_formation/`) introduc
 ### Phase 5 — Radiative transfer (`Star_feedback_radiation` branch, Feb 2026–present)
 Branched off `Star_feedback` at the end of February 2026 specifically to add **radiation transport from star particles**: a tree-based ray-tracing walk (`star_radiation_tree.c`) delivering photoionization, photoelectric heating, radiation pressure, and H2 dissociation to gas cells. This is the most active area of development right now (most commits in the last 8 weeks touch `src/stars/star_radiation*`), and includes recent work on radiative-transfer-aware timestep limiters and per-species (HI/HeI/HeII) heating rates that need a modified Grackle build to function — see the caveat in Section 6.
 
+The scheme was substantially reworked in July 2026 (the "Big renaming and restructuring radiation update" of 21 July and surrounding commits): opacities are now split into **energy-weighted and photon-weighted means** (`Kappa_E`/`Kappa_N`, Draine 2003 MW dust model), with separate **true-absorption and re-radiation fractions** per band (dust re-emission, including Lyman-Werner reradiation); H2 dissociation gained a proper **Wolcott-Green et al. (2011) self-shielding treatment** with a precomputed log-column-density table and per-ray accumulated H2 column; a new **`RAD_OPENING_ANGLE` mode** lets rays interact with whole tree nodes (silhouette-based opening criterion with an aspect-ratio check, new `RadOpeningAngle`/`NodeAspectRatio` parameters) instead of individual cells, with absorbed radiation later distributed down to cells by `distribute_node_rad()`; ray splitting is now controlled by a `RaySplitFactor` parameter; the module was rewritten to use **conserved variables** (mass/volume, conserved Grackle species) rather than primitives; and `star_radiation()` was **moved from before mesh construction to the end of the timestep** (21 July, explicitly flagged "needs testing").
+
 ### Phase 6 — AGN jets, refinement, ongoing hardening (Apr–Jul 2026, interleaved)
 In parallel: a jet tracer field for AGN jet-mode feedback, mesh refinement triggered around black holes and around cells hosting many star particles, domain-balance weighting so MPI load-balancing accounts for feedback cost, and a large number of correctness fixes (guarding against zero-mass cells, array overflows, infinite loops in the radiation tree walk, MPI export buffer sizing).
+
+### Phase 7 — SN feedback rework and simplification (Jul 2026)
+A focused mid-July pass over the mechanical feedback path: the SPH-variant density/feedback files (`star_density_sph.c`, `star_feedback_sph.c`) and `host_injection.c` were **deleted** (the SPH variants moved to a separate branch; host injection "not needed right now"), leaving a single mesh-based delivery path with a built-in host-only fallback. The supernova coupling now distinguishes the resolved and unresolved regimes explicitly using the **theoretical Kim & Ostriker cooling radius** `r_SN = 22.6 pc × E51^0.29 × n^(-0.42)`; momentum injection is solved energy-consistently from a quadratic (with the terminal-momentum cap following Kimm et al. 2015), and a new `SNHostShellSweepFrac` parameter controls how much host-cell mass is swept into the SN shell. Feedback and radiation computations were also switched to conserved variables, and the star/BH timestepping received type-consistency fixes and a new `LOWEST_MASS_FEEDBACK` (2 M☉) threshold in `star.h` (24 July).
 
 ---
 
 ## 4. New physics modules — what's where
 
-### `src/stars/` — entirely new, 17 files
-The star particle framework: density estimation around stars (`star_density*.c`), stellar feedback delivery — both the SPH-like neighbor-loop variant and mesh-based variant (`star_feedback*.c`, `host_injection.c`), the radiative transfer implementation (`star_radiation*.c`), and lookup tables for stellar properties (`star_tables.c`, driven by `StarTablesFile` in the parameter file — see Section 5).
+### `src/stars/` — entirely new, 14 files
+The star particle framework: density estimation around stars (`star_density.c`), mesh-based stellar feedback delivery with a host-only fallback (`star_feedback.c`), the radiative transfer implementation (`star_radiation.c`, `star_radiation_tree.c`, `star_radiation.h`), stellar-evolution interpolation (`star_interpolation.c`), lookup tables for stellar properties (`star_tables.c`/`.h`, driven by `StarTablesFile` in the parameter file — see Section 5), IMF machinery (`star_particle.c`/`.h`), timestep/bookkeeping code (`star_update.c`), and global definitions (`star.c`, `star.h`, `star_proto.h`). Note: earlier SPH-variant files (`star_density_sph.c`, `star_feedback_sph.c`) and `host_injection.c` were deleted in mid-July 2026 — the SPH variants now live on a separate branch.
 
 ### `src/blackholes/` — entirely new, 11 files
 Mirrors the star module's structure for black holes: density (`bh_density.c`), accretion (`bh_accretion.c`, supports Bondi, torque, and ADP accretion models — see Config flags), feedback (`bh_feedback.c` for thermal, `bh_jet_feedback.c`/`bh_jet_density.c` for jet mode), particle swallowing (`bh_swallow.c`), and refinement of cells near BHs (`bh_refinement.c`).
@@ -87,15 +92,17 @@ These weren't given new physics — they were modified so the rest of the code c
   | Category | Key flags |
   |---|---|
   | Metals/passive scalars | `PASSIVE_SCALARS`, `METALS` |
-  | Cooling | `USE_GRACKLE`, `GRACKLE_CHEMISTRY` (currently only tabulated mode 0 supported) |
+  | Cooling | `USE_GRACKLE`, `GRACKLE_CHEMISTRY` (see caveat below on which modes are supported) |
   | Star formation | `EEOS_SF`, `AGORA_SF`, `JEANS_SF`, `JEANS_MASS_BASED`, `INDIVIDUAL_STAR_BY_STAR_FORMATION` (requires `STAR_PARTICLES=2` and `USE_SFR`) |
-  | Stars/feedback | `STARS`, `STAR_PARTICLES` (0/1 = population particles, 2 = resolved individual stars), `STAR_FEEDBACK`, `WINDS`, `RADIATION`, `RADIATION_PRESSURE`, `PHOTOELECTRIC_HEATING`, `DISSOCIATION`, `PHOTOIONIZATION`, `SUPERNOVAE` |
+  | Stars/feedback | `STARS`, `STAR_PARTICLES` (0/1 = population particles, 2 = resolved individual stars), `STAR_FEEDBACK`, `WINDS`, `RADIATION`, `RADIATION_PRESSURE`, `PHOTOELECTRIC_HEATING`, `DISSOCIATION`, `PHOTOIONIZATION`, `SUPERNOVAE`, `RAD_OPENING_ANGLE` (node-based ray absorption — **not yet listed in `Template-Config.sh`**, only consumed in the source) |
   | Black holes | `BLACKHOLES`, `BH_CONSTANT_RADIUS`, `BONDI_ACCRETION`/`TORQUE_ACCRETION`/`ADP_ACCRETION`, `BH_FEEDBACK`, `BH_THERMAL_FEEDBACK`, `BH_JET_FEEDBACK`, `BURST_MODE`, `JET_TRACER`, `REFINEMENT_AROUND_BH` and variants |
   | Misc | `FEEDBACK_TESTING_RESTRICT_SNAPSHOTS`, `FIND_HALOS` |
 
+  The Makefile derives several **umbrella flags** from these: `STAR_FEEDBACK` expands to `WINDS`+`RADIATION`+`SUPERNOVAE`; `RADIATION` expands to `RADIATION_PRESSURE`+`PHOTOELECTRIC_HEATING`+`DISSOCIATION`+`PHOTOIONIZATION`; and the internal gates `STAR_FEEDBACK_ACTIVE`, `STAR_RADIATION_ACTIVE`, `BH_ACTIVE`, `BH_ACCRETION_ACTIVE`, `BH_FEEDBACK_ACTIVE` (which you'll see throughout the source as `#ifdef` guards) are defined automatically whenever any of their constituent flags is on. The Makefile also enforces dependencies (e.g. `STAR_FEEDBACK_ACTIVE` requires `STAR_PARTICLES`; `STAR_RADIATION_ACTIVE` requires `GRACKLE_CHEMISTRY >= 2`).
+
   ⚠️ **As flagged directly in the source comments**: `BH_JET_FEEDBACK`, `BURST_MODE`, and `JET_TRACER` are explicitly marked "**not operational yet**" — don't assume jet-mode AGN feedback works end-to-end without checking current status with the team.
 
-- **New `param.txt` runtime parameters**, also grouped under a `SOLAS additions` header: `InitMetallicityinSolar`, `TreecoolFile`, `GrackleDataFile`, `StarFormationEfficiency`, `StarFormationNumberDensityThreshold`, `IMF`, `StarTablesFile`, and (commented out/optional) `RefStarsPerCell` for refinement around star-hosting cells.
+- **New `param.txt` runtime parameters**, also grouped under a `SOLAS additions` header: `InitMetallicityinSolar`, `TreecoolFile`, `GrackleDataFile`, `StarFormationEfficiency`, `StarFormationNumberDensityThreshold`, `IMF`, `StarTablesFile`, `SNHostShellSweepFrac` (fraction of host-cell mass swept into the SN shell, capped at 0.9), `RaySplitFactor` (aggressiveness of adaptive ray splitting), `RadOpeningAngle` and `NodeAspectRatio` (only under `RAD_OPENING_ANGLE`), `RTIonizationTimestepFraction` (only under `PHOTOIONIZATION`), and (commented out/optional) `RefStarsPerCell` for refinement around star-hosting cells.
 
 - **Worked example**: `examples/galaxy_merger_star_formation_3d/` is the example problem set up to exercise this fork's star formation physics — good first thing to compile and run.
 
@@ -104,23 +111,27 @@ These weren't given new physics — they were modified so the rest of the code c
 ## 6. Known caveats worth flagging to newcomers
 
 - **AGN jet feedback is not operational yet** (see Section 5) — present in the code and Config system but explicitly marked incomplete.
-- **Grackle chemistry mode is currently restricted to mode 0** (tabulated, no reaction network) per the Config.sh comment.
-- The most recent commits (July 2026) are actively reworking how the radiative-transfer timestep interacts with the hydro timestep criterion, and adding per-species (HI/HeI/HeII) photoionization heating rates that **require a modified build of Grackle** to function — if you pull the latest `Star_feedback_radiation` and something related to ionization heating doesn't compile/run, check whether your Grackle build is the modified version referenced in the commit `Include specific heating rate fields for ionization of HI, HeI, and HeII (needs modified grackle to work)`.
+- **The Grackle-mode comment in `Template-Config.sh` is stale.** It still says only tabulated mode 0 is supported, but the Makefile now *requires* `GRACKLE_CHEMISTRY >= 2` (chemistry network with H2 species) for any radiation build (`STAR_RADIATION_ACTIVE`). Mode 0 only applies to non-radiation builds.
+- **`star_radiation()` was moved to the end of the timestep on 21 July 2026 with an explicit "needs testing" flag** — treat radiation results from very recent commits with corresponding care.
+- The per-species (HI/HeI/HeII) photoionization heating rates **require a modified build of Grackle** — if you pull the latest `Star_feedback_radiation` and something related to ionization heating doesn't compile/run, check whether your Grackle build is the modified version referenced in the commit `Include specific heating rate fields for ionization of HI, HeI, and HeII (needs modified grackle to work)`.
+- **Host-mode wind injection is a stub** — `Wind_feedback_host()` currently calls `terminate()`; only the mesh path is implemented for winds. Similarly, the `send_results_home()` MPI result-return path in `star_radiation.c` is compiled out behind `#ifdef TREEPOINTS` and marked "not operational yet".
+- `RAD_OPENING_ANGLE` is consumed throughout the source (ngbtree, radiation, parameters) but **is not yet listed in `Template-Config.sh` or `template_config.yaml`** — you have to know it exists.
 - CELib was fully removed in Feb 2026 — if you find references to it in old notes, papers-in-progress, or a collaborator's memory of "how feedback yields work," that's now handled by the individual star-by-star formation module instead.
+- `host_injection.c`, `star_density_sph.c`, and `star_feedback_sph.c` were deleted in mid-July 2026 — if your notes or an older checkout reference them, see Phase 7 above.
 
 ---
 
 ## 7. Keeping this document current
 
-This document reflects the state of `Star_feedback_radiation` as of **July 2026**. The codebase is under active development (commits as recent as the day this was written), so treat Section 3 (timeline) as solid history and Section 6 (caveats) as the part most likely to go stale first.
+This document reflects the state of `Star_feedback_radiation` as of **24 July 2026** (commit `f692626`). The codebase is under active development (commits as recent as the day this was updated), so treat Section 3 (timeline) as solid history and Section 6 (caveats) as the part most likely to go stale first.
 
 To regenerate or extend this yourself:
 ```bash
 # See everything that's changed vs. vanilla AREPO
 git diff origin/public...Star_feedback_radiation --stat
 
-# See commits since this doc was written
-git log --since="2026-07-07" --oneline
+# See commits since this doc was last updated
+git log --since="2026-07-24" --oneline
 
 # See which modules a recent batch of commits touched
 git log --since="1 month ago" --name-only --format="%s"
