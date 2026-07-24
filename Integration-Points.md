@@ -1,3 +1,5 @@
+**Last updated:** 24 July 2026, against commit `f692626`. Note in particular that `star_radiation()` moved to the end-of-step hook on 21 July 2026.
+
 **Scope:** The code *outside* `src/stars/` and `src/blackholes/` that those two modules depend on, call into, or are called from. Written for someone who has already read the technical reference and wants to know where to look next when something doesn't behave as expected.
 
 Neither module is self-contained. They're extensions bolted onto specific, mostly pre-existing hook points in AREPO. This document is a map of those hook points, ordered roughly by how central each one is to daily development work.
@@ -8,25 +10,28 @@ Neither module is self-contained. They're extensions bolted onto specific, mostl
 
 This is the single most important file outside the two modules themselves, because it's where every star/BH physics routine is actually invoked, once per timestep, in a specific order. Two functions carry almost all of it — and both are **pre-existing AREPO extension hooks** that ship as no-ops in public AREPO. This fork's entire star/BH physics program is, structurally, "just" a very elaborate filling-in of these two functions:
 
-**`calculate_non_standard_physics_prior_mesh_construction()`** — called once per step, before the Voronoi mesh is (re)built:
+**`calculate_non_standard_physics_prior_mesh_construction()`** (run.c:390) — called once per step, before the Voronoi mesh is (re)built. All physics is guarded by `if(All.Time > 0)` and the relevant derived `_ACTIVE` flags:
 ```
-individual_starbystar_formation()                  # form new individual stars
-star_in() → star_update_timesteps() → star_prep() → star_density()
-star_radiation()
-bh_update_timesteps() → bh_density()
-bh_accretion() → bh_swallow()
-bh_feedback()
-bh_jet_density() → bh_jet_feedback()
+fof_seeding()                                      # FIND_HALOS, at halo-finding intervals
+sfr_create_star_particles()                        # COOLING+USE_SFR, population-particle mode
+individual_starbystar_formation()                  # INDIVIDUAL_STAR_BY_STAR_FORMATION
+star_in() → star_update_timesteps() → star_prep() → star_density()   # STAR_FEEDBACK_ACTIVE
+bh_update_timesteps() → bh_density()               # BH_ACTIVE
+bh_accretion() → bh_swallow()                      # BH_ACCRETION_ACTIVE
+bh_feedback()                                      # BH_THERMAL_FEEDBACK
+bh_jet_density() → bh_jet_feedback()               # BH_JET_FEEDBACK (not operational)
 ```
 
-**`calculate_non_standard_physics_end_of_step()`** — called once per step, after the gravity/hydro second half-kick:
+**`calculate_non_standard_physics_end_of_step()`** (run.c:449) — called once per step, after the gravity/hydro second half-kick:
 ```
-star_perform_end_of_step_physics()
+star_radiation()                     # STAR_RADIATION_ACTIVE — moved here 21 Jul 2026, "needs testing"
+star_perform_end_of_step_physics()   # WINDS || RADIATION_PRESSURE || SUPERNOVAE
 bh_perform_end_of_step_physics()
 cooling_and_starformation()   (or cooling_only() if USE_SFR is off)
 ```
+⚠️ `star_radiation()` used to run in the prior-mesh-construction hook; it was moved to the end of the step on 21 July 2026 (commit `ea772a6`, explicitly flagged "needs testing"). Radiation therefore now sees the *post-hydro, post-kick* state of the step, with feedback quantities (`StarMassFeed` etc.) still pending on the cells — which is why the radiation module reads conserved `mass + StarMassFeed` rather than primitive density.
 
-**Mid-hydro-step, separately:** `star_feedback()` (mechanical feedback — winds/supernovae) is called right after `exchange_primitive_variables_and_gradients()` and before `compute_interface_fluxes()` — i.e. mechanical feedback is injected as a source term *within* the hydro step, not as a bracketing "extra physics" call like everything else above.
+**Mid-hydro-step, separately:** `star_feedback()` (mechanical feedback — winds/supernovae, gated by `#if defined(WINDS) || defined(SUPERNOVAE)`) is called right after `exchange_primitive_variables_and_gradients()` and before `compute_interface_fluxes()` (run.c:296) — i.e. mechanical feedback is injected as a source term *within* the hydro step, not as a bracketing "extra physics" call like everything else above.
 
 **Why this matters in practice:** the ordering here is the real source of truth for the physics, not anything inside the modules themselves. Density must run before feedback (feedback needs neighbor properties); accretion must run before swallow (swallow consumes what accretion decided); BH density before BH accretion; and so on. If you're debugging something that looks like a one-step lag (e.g. a star radiates using yesterday's density), this file — and the exact call order above — is usually where the answer is, not in `star_radiation.c` itself.
 
@@ -38,10 +43,10 @@ Both modules only function because AREPO's core `P` (particle) and `SphP` (gas c
 
 - **`P[i].SID`** / **`P[i].BhID`** (`#ifdef STARS` / `#ifdef BLACKHOLES`) — the link from a generic particle to its `SP[]` / `BhP[]` companion struct (accessed via the `SPP(i)`/`BPP(i)` macros described in the technical reference).
 - **`SphP[i].Host`**, **`StarMassFeed`**, **`StarMetalsFeed`**, **`StarMomentumFeed[3]`**, **`StarEnergyFeed`** — where mechanical (wind/SN) feedback actually lands on a gas cell.
-- **`SphP[i].Kappa[WAVEBANDS]`**, **`Absorbed[WAVEBANDS]`** — per-band opacity and absorbed radiation, populated by the ray-tracing tree walk.
+- **`SphP[i].DtauOverLength_E[WAVEBANDS]`** / **`DtauOverLength_N[WAVEBANDS]`**, **`Absorbed[WAVEBANDS]`** — per-band optical depth per unit length (energy- and photon-weighted, replacing the older single `Kappa` field in the 21 July 2026 restructuring) and absorbed radiation (a `WavebandData {Photons, Energy}` pair), populated by `update_dtau()` and the ray-tracing tree walk respectively.
 - **`SphP[i].PE_VolHeatingRate`**, **`H2_DissociationRate`**, **`HI/HeI/HeII_HeatingRate`**, **`HI/HeI/HeII_IonizationRate`**, **`RT_Timestep`** — the derived rates that `radiation_feedback()` computes and that Grackle (see §6) then consumes.
 - **`BhMassDrain`**, **`StarMassDrain`** — the gas-side bookkeeping fields that `sf_massdrain.c` and BH accretion drain against.
-- **The `GrackleSpecies(i)` macro** (`#define GrackleSpecies(i) PScalars[(i)]`) — chemistry species ride on AREPO's *generic* passive-scalar array (`PScalars`/`PConservedScalars`), the same array metals (`GasMetallicity`/`GasMetals`) and the jet tracer (`JetTracer`/`JetTracerConserved`) use. This is a shared, finite-sized array — adding a new advected species means checking `PASSIVE_SCALARS` sizing and index assignment here, not just adding a field.
+- **The `GrackleSpecies(i)` / `GrackleSpeciesConserved(i)` macros** (`#define GrackleSpecies(i) PScalars[(i)]`, `#define GrackleSpeciesConserved(i) PConservedScalars[(i)]`) — chemistry species ride on AREPO's *generic* passive-scalar array (`PScalars`/`PConservedScalars`), the same array metals (`GasMetallicity`/`GasMetals`) and the jet tracer (`JetTracer`/`JetTracerConserved`) use. This is a shared, finite-sized array — adding a new advected species means checking `PASSIVE_SCALARS` sizing and index assignment here, not just adding a field. Since 21 July 2026, the radiation and feedback modules deliberately read the **conserved** variants (`GrackleSpeciesConserved`, `GasMetals`, mass/volume) rather than primitives, which can be stale on foreign neighbours. Beware: `GasMetals` is itself a macro that expands against `SphP` — use the underlying `Metals` scalar index outside the `SphP` struct (the 23 July commit fixed exactly this).
 
 If you ever add a new feedback channel or radiation band, this is where the new field goes first — everything downstream (I/O, domain exchange) reads its layout from this struct.
 
@@ -49,9 +54,9 @@ If you ever add a new feedback channel or radiation band, this is where the new 
 
 ## 3. The neighbor tree: `src/ngbtree/ngbtree.c`
 
-Non-obvious, but essential for the radiative transfer scheme specifically. This is a *pre-existing* AREPO tree (originally built just for SPH-like neighbor searches) that was extended with a `RtNgbNODE` struct carrying `volume` and `density_kappa[WAVEBANDS]` **per tree node**, aggregated bottom-up during tree construction — the same pattern AREPO's gravity tree uses to aggregate mass moments node-by-node.
+Non-obvious, but essential for the radiative transfer scheme specifically. This is a *pre-existing* AREPO tree (originally built just for SPH-like neighbor searches) that was extended with a `RtNgbNODE` struct (`RtNgb_Nodes` array, `ngbtree.h`), present whenever `STAR_RADIATION_ACTIVE` is on. It always carries `Nchildren`; under `RAD_OPENING_ANGLE` it additionally carries per-node, volume-weighted radiation moments aggregated bottom-up during tree construction — `Volume`, `DtauOverLength_E[WAVEBANDS]`, `DtauOverLength_N[WAVEBANDS]`, `dN_H2_OverLength` (volume-weighted H2 column contribution, for Lyman-Werner self-shielding), and the `Absorbed[WAVEBANDS]` accumulators — the same pattern AREPO's gravity tree uses to aggregate mass moments node-by-node. The `RtNgb_Nodes` array must be allocated, freed, and shifted alongside the other node arrays whenever `STAR_RADIATION_ACTIVE` is defined (a 22 July 2026 fix).
 
-`star_radiation_tree.c`'s `raytrace_treewalk()` and `star_radiation.c`'s `distribute_node_rad()` both walk *this* tree and rely on those per-node moments being correct and current. If radiative transfer results look wrong after a mesh/domain change, check whether the neighbor tree was rebuilt (and its radiation moments recomputed) at the right point relative to the ray-tracing call — this is a more likely culprit than a bug in the ray-tracing logic itself.
+`star_radiation_tree.c`'s `raytrace_treewalk()` and `star_radiation.c`'s `distribute_node_rad()` both walk *this* tree and rely on those per-node moments being correct and current. If radiative transfer results look wrong after a mesh/domain change, check whether the neighbor tree was rebuilt (and its radiation moments recomputed) at the right point relative to the ray-tracing call — this is a more likely culprit than a bug in the ray-tracing logic itself. This matters even more now that `star_radiation()` runs at the end of the step rather than just after mesh construction.
 
 ---
 
@@ -66,7 +71,7 @@ All five files were modified, gated by `#ifdef STARS` / `#ifdef BLACKHOLES`, so 
 ## 5. I/O: `io_fields.c`, `io.c`, `parameters.c`, `read_ic.c`, `restart.c`
 
 - **`io_fields.c`** registers every star/BH quantity for snapshot output — e.g. `IO_BHID` → `BlackholeIDs`, `IO_BHHSML` → `BlackholeHsml`. Any new diagnostic field you want in a snapshot gets an `init_field(...)` call here.
-- **`parameters.c`** reads the new `param.txt` entries referenced in the development guide (`StarFormationEfficiency`, `StarFormationNumberDensityThreshold`, `StarTablesFile`, `IMF`, `InitMetallicityinSolar`, `TreecoolFile`, `GrackleDataFile`, `RefStarsPerCell`).
+- **`parameters.c`** reads the new `param.txt` entries referenced in the development guide (`StarFormationEfficiency`, `StarFormationNumberDensityThreshold`, `StarTablesFile`, `IMF`, `InitMetallicityinSolar`, `TreecoolFile`, `GrackleDataFile`, `RefStarsPerCell`), plus the July 2026 additions: `SNHostShellSweepFrac` (under `SUPERNOVAE`), `RaySplitFactor` (under `STAR_RADIATION_ACTIVE`), `RadOpeningAngle` and `NodeAspectRatio` (under `RAD_OPENING_ANGLE`), and `RTIonizationTimestepFraction` (under `PHOTOIONIZATION`).
 - **`read_ic.c`** / **`restart.c`** need to know about the new particle types and struct layouts to correctly read initial conditions and write/restore restart files — a struct change in `allvars.h` that isn't mirrored in restart-file versioning here is a classic way to make old restart files unreadable.
 
 ---
@@ -76,6 +81,8 @@ All five files were modified, gated by `#ifdef STARS` / `#ifdef BLACKHOLES`, so 
 `grackle.c` is a genuinely new file (not a modification of an existing one) that wraps calls into the external **Grackle** library. It's the direct downstream consumer of everything `radiation_feedback()` computes in `star_radiation.c`: the photoelectric heating rate, H2 dissociation rate, and per-species (HI/HeI/HeII) heating and ionization rates all get handed to Grackle here, in the units and conventions Grackle expects (the source comments in `star_radiation.c` are explicit about which quantities need no unit conversion vs. which do — see the technical reference, §1.7).
 
 If you change what units or normalization the radiation module outputs, `grackle.c` is where you check that the consumer side still agrees — this is exactly the kind of mismatch the very recent (`GRACKLE_TINY`, "name collision `GasMetallicity`") commits in the development timeline were fixing.
+
+Note the build-system constraint here: the Makefile **requires `GRACKLE_CHEMISTRY >= 2`** (a chemistry network including H2 species) for any `STAR_RADIATION_ACTIVE` build — the "only mode 0 supported" comment still in `Template-Config.sh` predates the radiation module and applies only to non-radiation builds. The H2 self-shielding table (`init_h2shield()`) is built once at startup from `init.c`.
 
 ---
 
@@ -92,7 +99,7 @@ This is where `RefStarsPerCell` (from `param.txt`) and the `REFINEMENT_AROUND_BH
 
 ## 8. Time integration: `timestep.c`, `timestep_treebased.c`
 
-Where `star_timestep()`, `bh_timestep()`, and the radiative-transfer `SphP[i].RT_Timestep` field actually get folded into AREPO's global hierarchical timebin system. This is the code path behind the "rt timestep in the hydro timestep criterion" and "rt timestep limiter on the sphp struct" commits from the development timeline — i.e. this is genuinely still-moving code as of the most recent commits, not settled infrastructure.
+Where `star_timestep()`, `bh_timestep()`, and the radiative-transfer `SphP[i].RT_Timestep` field actually get folded into AREPO's global hierarchical timebin system. This is the code path behind the "rt timestep in the hydro timestep criterion" and "rt timestep limiter on the sphp struct" commits from the development timeline — i.e. this is genuinely still-moving code as of the most recent commits, not settled infrastructure. The very latest commits on the branch (24 July 2026: "A few updates on timestepping", "Fix some type inconsistencies in the star/blackhole timestepping") touched `timestep.c`, `do_gravity_hydro.c`, `star_update.c`, and `bh_update.c` — if you're rebasing work that touches star/BH timesteps, expect conflicts here.
 
 ---
 
@@ -108,7 +115,7 @@ Not physics, but you will hit these constantly during development:
 
 - **`tags.h`** defines MPI message tags: `TAG_STARDATA=15` and `TAG_BHDATA=16` (added under `#ifdef STARS`/`BLACKHOLES`), plus radiation's own `TAG_RAD=18` (defined separately inside `star_radiation.h`). Get a tag collision wrong and you get silent MPI message corruption, not a crash — this is a common source of "it works on 1 rank but not on 64" bugs.
 - **`timer.h`** defines the CPU-time profiling categories actually used to see where time goes: `CPU_STARS_PREP`, `CPU_STARS_DENSITY`, `CPU_STARS_RADIATION`, `CPU_STARS_FEEDBACK`, `CPU_BLACKHOLES_DENSITY`, `CPU_BLACKHOLES_ACCRETION`, `CPU_BLACKHOLES_SWALLOW`, `CPU_BLACKHOLES_FEEDBACK`. If a run seems slow, these are the timer labels you'd look for in the log/cpu-time output before assuming it's the ray-tracing tree walk specifically.
-- **`Makefile`**, **`Template-Config.sh`**, **`prepare-config.perl`**, **`check.py`**, **`config-makefile`**, **`defines_extra`** — the compile-time `#ifdef` machinery that turns your `Config.sh` choices into actual preprocessor defines. Given how heavily both modules are gated by `#ifdef`, most "this function doesn't exist" compile errors trace back to a missing or misordered Config.sh flag rather than a real code bug — check the flag dependencies listed in the technical reference (e.g. `INDIVIDUAL_STAR_BY_STAR_FORMATION` requires `STAR_PARTICLES=2` and `USE_SFR`) before assuming the source is broken.
+- **`Makefile`**, **`Template-Config.sh`**, **`prepare-config.perl`**, **`check.py`**, **`config-makefile`**, **`defines_extra`** — the compile-time `#ifdef` machinery that turns your `Config.sh` choices into actual preprocessor defines. The Makefile also *derives* the umbrella gates you'll see all over the source (`STAR_FEEDBACK_ACTIVE`, `STAR_RADIATION_ACTIVE`, `BH_ACTIVE`, `BH_ACCRETION_ACTIVE`, `BH_FEEDBACK_ACTIVE`) and expands `STAR_FEEDBACK` → `WINDS`+`RADIATION`+`SUPERNOVAE` and `RADIATION` → its four sub-effects, and it enforces dependency errors (`STAR_FEEDBACK_ACTIVE` requires `STAR_PARTICLES`; `STAR_RADIATION_ACTIVE` requires `GRACKLE_CHEMISTRY >= 2`). Given how heavily both modules are gated by `#ifdef`, most "this function doesn't exist" compile errors trace back to a missing or misordered Config.sh flag rather than a real code bug — check those dependencies before assuming the source is broken. One trap: `RAD_OPENING_ANGLE` is consumed by the source and `parameters.c` but is **not listed in `Template-Config.sh` or `template_config.yaml`** as of 24 July 2026 — you must add it to your Config by hand.
 - The parallel **CMake** build (`CMakeLists.txt`, `cmake/`, `template_config.yaml`) reads the same Config options from a YAML file instead of `Config.sh` — if you're chasing a build discrepancy between two machines, check which build system each is actually using.
 
 ---
