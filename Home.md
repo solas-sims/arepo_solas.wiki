@@ -23,3 +23,7 @@ The star feedback tables can be found [here](https://www.dropbox.com/scl/fi/a085
 ## Fuzzy Dark Matter module (`fdm_module` branch)
 1. [Development notes](https://github.com/solas-sims/arepo_solas/blob/fdm_module/FDM.md): what has been implemented, what needs to be done.
 2. [Implementation notes](https://github.com/solas-sims/arepo_solas/blob/fdm_module/FDM_IMPLEMENTATION.md): precisely what has been implemented, how, and where.
+
+## FOF Seeding module (`fof` branch)
+1. : what has been implemented, what needs to be done.
+
