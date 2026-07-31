@@ -27,3 +27,6 @@ The star feedback tables can be found [here](https://www.dropbox.com/scl/fi/a085
 ## FOF Seeding module (`merge-fof-into-star-feedback` branch)
 1. [Development notes](https://github.com/solas-sims/arepo_solas/wiki/FOF-seeding-branch): what has been implemented, what needs to be done.
 
+## Dust module (`dust_module` branch)
+1. [Development notes](): what has been implemented, what needs to be done.
+
