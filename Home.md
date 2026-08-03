@@ -26,7 +26,7 @@ The star feedback tables can be found [here](https://www.dropbox.com/scl/fi/a085
 
 ## FOF Seeding module (`merge-fof-into-star-feedback` branch)
 1. [Development notes - BH seeding and merging](https://github.com/solas-sims/arepo_solas/blob/merge-fof-into-star-feedback/documentation/source/fof_halo_seeding.md): what has been implemented, what needs to be done.
-2. [Development notes - Star formation thresholds])(https://github.com/solas-sims/arepo_solas/blob/merge-fof-into-star-feedback/documentation/source/sf_threshold_halo_mass.md)
+2. [Development notes - Star formation thresholds](https://github.com/solas-sims/arepo_solas/blob/merge-fof-into-star-feedback/documentation/source/sf_threshold_halo_mass.md): what has been implemented.
 
 ## Dust module (`dust_module` branch)
 1. [Development notes](https://github.com/solas-sims/arepo_solas/blob/dust_module/DUST_PHASE1_IMPLEMENTATION.md): what has been implemented, what needs to be done.
