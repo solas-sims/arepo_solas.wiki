@@ -1,5 +1,14 @@
 # On-the-fly FOF Halo Seeding (`fof` branch)
 
+> **Note (Aug 2026):** `Star_feedback_radiation` became `main` shortly after the merge described
+> below. Every reference to `Star_feedback_radiation` in this document refers to what is now
+> `main`. A more complete, actively-maintained version of this content — including two seeding
+> channels not covered below (`BH_SEED_ON_VELDISP`, `BH_SEED_ON_POTENTIAL_POSITION`) and the
+> `BH_MERGER` mechanism — now lives at
+> [`documentation/source/fof_halo_seeding.md`](https://github.com/solas-sims/arepo_solas/blob/main/documentation/source/fof_halo_seeding.md)
+> on `main`. Consider making this wiki page a pointer to that file, the way `Technical-Reference.md`
+> already is, rather than maintaining two versions of this content.
+
 This document describes the work merged from the `arepo_solas_features` repository's `fof`
 branch into `Star_feedback_radiation` (merge commit, July 2026). It covers 29 commits of
 development and adds a mechanism for seeding halos — currently used for black hole seeding —
@@ -26,6 +35,11 @@ Set in `Template-Config.sh` / `CosmoConfig.sh`, under *Inline halo finding*:
 | `BLACKHOLE_SEEDING` | `HALO_SEEDING` | Enables spawning black hole particles from seed events. Requires at least one seeding channel below. |
 | `BH_SEED_ON_MASS` | `BLACKHOLE_SEEDING` | Seeding channel: seed once a halo's FOF mass exceeds `MinHaloMassForFOFSeeding`. |
 | `BH_SEED_ON_ZERO_METALLICITY` | `BLACKHOLE_SEEDING`, `METALS` | Seeding channel: seed "pristine" halos, i.e. halos whose most metal-enriched gas cell still has a metal mass fraction at or below `ZeroMetallicityThresholdForFOFSeeding`. |
+
+> **As of Aug 2026, two more channels exist in `main` that aren't covered in this document:**
+> `BH_SEED_ON_VELDISP` (DM velocity-dispersion threshold) and `BH_SEED_ON_POTENTIAL_POSITION`
+> (changes donor-cell selection, requires `EVALPOTENTIAL`). See
+> `documentation/source/fof_halo_seeding.md` on `main` for both.
 
 Channels are OR'd together if more than one is enabled. A halo that already hosts a black hole
 is never reseeded, regardless of channel.
@@ -92,6 +106,8 @@ The feature evolved through several rounds of bug-fixing before settling into it
 5. `HostHaloMass` tagging was added so gas cells carry their host halo's FOF mass, fixing an initial bug where it was always zero (secondary particle types weren't being linked correctly in the on-the-fly FOF pass).
 6. Selectable seeding channels (`BH_SEED_ON_MASS`, `BH_SEED_ON_ZERO_METALLICITY`) were added as the final piece, replacing a single hard-coded criterion.
 7. `FIND_HALOS` was renamed to `HALO_SEEDING` partway through this history, and `BLACKHOLE_SEEDING` was introduced as a separate flag from the seeding-detection logic itself.
+
+*(This history predates two further seeding channels — `BH_SEED_ON_VELDISP`, `BH_SEED_ON_POTENTIAL_POSITION` — and `BH_MERGER`, all now on `main` and documented in `documentation/source/`. This page hasn't been updated to include that later work.)*
 
 ## Note on the merge into `Star_feedback_radiation`
 
