@@ -55,3 +55,7 @@ so this is no longer a separate-branch feature to point people at.)*
 
 ## Dust module (`dust_module` branch)
 1. [Development notes](https://github.com/solas-sims/arepo_solas/blob/dust_module/DUST_PHASE1_IMPLEMENTATION.md): what has been implemented, what needs to be done.
+
+## Pawsey PULSE GPU branch (`pawsey-pulse-gpu` branch)
+Stable base branch for the Pawsey PULSE team's work porting stellar/BH feedback code to GPU.
+1. [CI and branch protection setup](https://github.com/solas-sims/arepo_solas/blob/pawsey-pulse-gpu/documentation/source/pawsey_pulse_gpu_ci.md): compile-matrix and AGORA-disc smoke-test CI, and the branch protection requiring both to pass before merge.
